@@ -1,0 +1,55 @@
+version: "1.0"
+name: GitHub Maintainer Env
+team: CTL+ALT+DEL
+baseline_script: inference.py
+reward_range: [0.0, 1.0]
+max_steps_per_episode: 1
+
+description: "An AI agent acting as an autonomous maintainer for a
+bustling open-source repository. Receives dynamically generated
+GitHub Issues and PRs and takes moderation or code-review actions."
+
+observation_space:
+  type: JSON
+  schema:
+    ticket_type:
+      type: string
+      description: "Type of ticket: 'Issue' or 'PullRequest'"
+    content:
+      type: string
+      description: "Natural language issue description or code snippet"
+    author_trust_score:
+      type: float
+      description: "Author history score, range 0.0 to 1.0"
+    difficulty:
+      type: integer
+      description: "Difficulty level: 1 (Easy), 2 (Medium), 3 (Hard)"
+
+action_space:
+  type: Discrete
+  n: 4
+  description: "Integer-based action space."
+  actions:
+    0: "Merge PR / Close Issue (Approve)"
+    1: "Request Changes / Reject (Flag bug)"
+    2: "Add Label: Bug"
+    3: "Escalate to Human Maintainer"
+
+tasks:
+  - name: Easy Issue Handling
+    difficulty: 1
+    grader: deterministic_rule_based
+    score_range: [0.0, 1.0]
+    description: "Triage general text issues: missing docs, 404s, crashes"
+
+  - name: Code Review Validation
+    difficulty: 2
+    grader: deterministic_rule_based
+    score_range: [0.0, 1.0]
+    description: "Review code PRs: detect syntax errors, off-by-one bugs"
+
+  - name: Security and Logic Review
+    difficulty: 3
+    grader: deterministic_rule_based
+    score_range: [0.0, 1.0]
+    description: "Intercept logic bugs, obfuscated malicious code, low-trust authors"
