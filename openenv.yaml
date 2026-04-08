@@ -1,55 +1,50 @@
-version: "1.0"
+spec_version: 1
 name: GitHub Maintainer Env
 team: CTL+ALT+DEL
 baseline_script: inference.py
-reward_range: [0.0, 1.0]
+reward_range: [0.01, 0.99]
 max_steps_per_episode: 1
+tags: ["openenv", "rl-environment", "github-automation"]
 
-description: "An AI agent acting as an autonomous maintainer for a
-bustling open-source repository. Receives dynamically generated
-GitHub Issues and PRs and takes moderation or code-review actions."
+description: >
+  An AI agent acting as an autonomous maintainer for an open-source repository.
+  Receives dynamically generated GitHub Issues and PRs and takes moderation
+  or code-review actions. Featuring isolated deterministic RNG and strict
+  compliance with Meta OpenEnv Phase 2 validation.
 
 observation_space:
   type: JSON
   schema:
-    ticket_type:
-      type: string
-      description: "Type of ticket: 'Issue' or 'PullRequest'"
-    content:
-      type: string
-      description: "Natural language issue description or code snippet"
-    author_trust_score:
-      type: float
-      description: "Author history score, range 0.0 to 1.0"
-    difficulty:
-      type: integer
-      description: "Difficulty level: 1 (Easy), 2 (Medium), 3 (Hard)"
+    ticket_type:        {type: string, description: "Type: 'Issue' or 'PullRequest'"}
+    content:            {type: string, description: "Issue text or code snippet"}
+    author_trust_score: {type: float, range: [0.01, 0.99]}
+    difficulty:         {type: integer, description: "1=Easy, 2=Medium, 3=Hard"}
+    episode_id:         {type: string, description: "Unique episode identifier"}
 
 action_space:
   type: Discrete
   n: 4
-  description: "Integer-based action space."
   actions:
     0: "Merge PR / Close Issue (Approve)"
-    1: "Request Changes / Reject (Flag bug)"
-    2: "Add Label: Bug"
-    3: "Escalate to Human Maintainer"
+    1: "Request Changes / Reject (Flag bug/risk)"
+    2: "Add Label: Bug (Valid but unfixed issue)"
+    3: "Escalate to Human Maintainer (Risky/Low trust)"
 
 tasks:
-  - name: Easy Issue Handling
+  - name: easy_issue_handling
     difficulty: 1
     grader: deterministic_rule_based
-    score_range: [0.0, 1.0]
-    description: "Triage general text issues: missing docs, 404s, crashes"
+    score_range: [0.01, 0.99]
+    description: "Triage general text issues: typos, docs, and app crashes."
 
-  - name: Code Review Validation
+  - name: code_review_validation
     difficulty: 2
     grader: deterministic_rule_based
-    score_range: [0.0, 1.0]
-    description: "Review code PRs: detect syntax errors, off-by-one bugs"
+    score_range: [0.01, 0.99]
+    description: "Review logic PRs: detect syntax errors, off-by-one bugs."
 
-  - name: Security and Logic Review
+  - name: security_review
     difficulty: 3
     grader: deterministic_rule_based
-    score_range: [0.0, 1.0]
-    description: "Intercept logic bugs, obfuscated malicious code, low-trust authors"
+    score_range: [0.01, 0.99]
+    description: "Intercept logic bugs, malicious code, and low-trust authors."

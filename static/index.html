@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GitHub Maintainer Env — Interactive demo for the OpenEnv RL environment modelling autonomous repository triage.">
+  <title>GitHub Maintainer Env — Live Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: #1a1f35;
+      --border: #2a3050;
+      --border-active: #4f6ef7;
+      --text-primary: #e8ecf4;
+      --text-secondary: #8892a8;
+      --text-muted: #5a6478;
+      --accent: #4f6ef7;
+      --accent-glow: rgba(79, 110, 247, 0.3);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --purple: #8b5cf6;
+      --purple-bg: rgba(139, 92, 246, 0.12);
+      --font-sans: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      background-image: 
+        radial-gradient(circle at 15% 50%, rgba(79, 110, 247, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    .header {
+      background: rgba(13, 21, 37, 0.8);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff, #8892a8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border: 1px solid;
+    }
+    .badge-openenv { background: var(--accent-glow); border-color: var(--border-active); color: var(--accent); }
+
+    /* ── Main Layout ────────────────────────────────── */
+    .main {
+      max-width: 1000px;
+      margin: 32px auto;
+      width: 100%;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── Observation Card ───────────────────────────── */
+    .card {
+      background: rgba(26, 31, 53, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .ticket-type {
+      font-size: 14px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .type-issue { background: var(--amber-bg); color: var(--amber); }
+    .type-pr { background: var(--purple-bg); color: var(--purple); }
+
+    .trust-score {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .trust-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .trust-value { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+
+    .content-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: #cbd5e1;
+      min-height: 120px;
+      white-space: pre-wrap;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Action Grid ─────────────────────────────── */
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .btn-action {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      background: var(--bg-secondary);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .btn-action .atitle { font-size: 14px; font-weight: 700; }
+    .btn-action .adesc { font-size: 11px; color: var(--text-secondary); }
+    
+    .btn-action.a0:hover { border-color: var(--green); color: var(--green); }
+    .btn-action.a1:hover { border-color: var(--red); color: var(--red); }
+    .btn-action.a2:hover { border-color: var(--amber); color: var(--amber); }
+    .btn-action.a3:hover { border-color: var(--purple); color: var(--purple); }
+
+    /* ── Footer / Status ────────────────────────────── */
+    .status-bar {
+      margin-top: auto;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      padding: 12px 32px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .reward-pill {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg-card);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .reward-optimal { color: var(--green); }
+    .reward-failed { color: var(--red); }
+
+    /* ── Controls ───────────────────────────────────── */
+    .top-controls {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+    .select-diff {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .btn-reset {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <div class="header-icon">🐙</div>
+      <div>
+        <h1>GitHub Maintainer Env</h1>
+        <div style="display:flex; gap:8px; margin-top:2px;">
+          <span class="badge badge-openenv">OpenEnv Phase 2</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-controls">
+      <select id="diffSelect" class="select-diff">
+        <option value="1">Difficulty 1: Easy</option>
+        <option value="2">Difficulty 2: Medium</option>
+        <option value="3">Difficulty 3: Hard</option>
+      </select>
+      <button id="resetBtn" class="btn-reset">Reset Episode</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="card" id="obsCard">
+      <div class="card-header">
+        <span id="ticketType" class="ticket-type">Waiting...</span>
+        <div class="trust-score">
+          <span class="trust-label">Author Trust</span>
+          <span id="trustValue" class="trust-value">0.00</span>
+        </div>
+      </div>
+      <div class="content-box" id="contentBox">Click "Reset Episode" to begin triage...</div>
+    </div>
+
+    <div class="actions" id="actionGrid">
+      <button class="btn-action a0" onclick="takeAction(0)">
+        <span class="atitle">Approve / Merge</span>
+        <span class="adesc">Clean code or valid text issue</span>
+      </button>
+      <button class="btn-action a1" onclick="takeAction(1)">
+        <span class="atitle">Reject / Request Changes</span>
+        <span class="adesc">Flag bugs, errors, or risks</span>
+      </button>
+      <button class="btn-action a2" onclick="takeAction(2)">
+        <span class="atitle">Add Label: Bug</span>
+        <span class="adesc">Acknowledge valid app failure</span>
+      </button>
+      <button class="btn-action a3" onclick="takeAction(3)">
+        <span class="atitle">Escalate to Human</span>
+        <span class="adesc">Complex PR or low trust contributor</span>
+      </button>
+    </div>
+
+    <div id="resultBox" style="display:none;" class="card">
+      <h3 id="resultTitle" style="margin-bottom:8px;">Result</h3>
+      <div id="resultText"></div>
+    </div>
+  </main>
+
+  <footer class="status-bar">
+    <div>Environment: GitHubMaintainerEnv v1.0</div>
+    <div>Current Reward: <span id="rewardDisplay" class="reward-pill">--</span></div>
+  </footer>
+
+  <script>
+    let isRolling = false;
+
+    async function resetEnv() {
+      const diff = document.getElementById('diffSelect').value;
+      const res = await fetch(`/reset?difficulty=${diff}&seed=${Math.floor(Math.random()*1000)}`);
+      const data = await res.json();
+      updateUI(data.observation);
+      
+      document.getElementById('actionGrid').style.display = 'grid';
+      document.getElementById('resultBox').style.display = 'none';
+      document.getElementById('rewardDisplay').textContent = '--';
+      document.getElementById('rewardDisplay').className = 'reward-pill';
+    }
+
+    function updateUI(obs) {
+      const typeEl = document.getElementById('ticketType');
+      typeEl.textContent = obs.ticket_type;
+      typeEl.className = 'ticket-type ' + (obs.ticket_type === 'Issue' ? 'type-issue' : 'type-pr');
+      
+      document.getElementById('trustValue').textContent = obs.author_trust_score.toFixed(2);
+      
+      // Typewriter effect for content
+      const box = document.getElementById('contentBox');
+      box.textContent = '';
+      let i = 0;
+      const text = obs.content;
+      
+      function type() {
+        if (i < text.length) {
+          box.textContent += text.charAt(i);
+          i++;
+          setTimeout(type, 5);
+        }
+      }
+      type();
+    }
+
+    async function takeAction(action) {
+      const res = await fetch('/step', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action})
+      });
+      const data = await res.json();
+      
+      const rewardVal = data.reward;
+      const display = document.getElementById('rewardDisplay');
+      display.textContent = rewardVal.toFixed(2);
+      
+      const resultBox = document.getElementById('resultBox');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultText = document.getElementById('resultText');
+      resultBox.style.display = 'block';
+      
+      if (rewardVal >= 0.8) {
+        resultTitle.textContent = "✅ Optimal Decision";
+        resultTitle.style.color = "var(--green)";
+        resultText.textContent = "Great triage work! You correctly handled the ticket based on its risk and trust profile.";
+        display.classList.add('reward-optimal');
+      } else if (rewardVal <= 0.3) {
+        resultTitle.textContent = "❌ Catastrophic Risk";
+        resultTitle.style.color = "var(--red)";
+        resultText.textContent = "Poor decision detected. This action could compromise the repository or miss a critical bug.";
+        display.classList.add('reward-failed');
+      } else {
+        resultTitle.textContent = "⚠️ Safe but Inefficient";
+        resultTitle.style.color = "var(--amber)";
+        resultText.textContent = "You avoided disaster, but there was a more optimal action for this specific scenario.";
+      }
+      
+      document.getElementById('actionGrid').style.display = 'none';
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', resetEnv);
+  </script>
+</body>
+</html>
