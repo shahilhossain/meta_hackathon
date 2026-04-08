@@ -1,3 +1,14 @@
+---
+title: GitHub Maintainer Env
+emoji: 🐙
+colorFrom: blue
+colorTo: purple
+sdk: docker
+app_port: 7860
+tags:
+  - openenv
+---
+
 # GitHub Maintainer Env (OpenEnv)
 
 The **GitHub Maintainer Env** is a rigorous RL environment built for the Meta OpenEnv Hackathon. It simulates the real-world responsibilities of an open-source maintainer triaging a high-volume repository.
@@ -7,6 +18,7 @@ The **GitHub Maintainer Env** is a rigorous RL environment built for the Meta Op
 AI agents are tasked with reviewing dynamically generated GitHub Issues and Pull Requests. They must identify bugs, security risks, and documentation improvements while considering the reputation (`author_trust_score`) of the contributor.
 
 ### Key Features
+- **Cinematic Intelligence Dashboard**: A premium, glassmorphic UI showcasing real-time triage state and agent reasoning.
 - **Isolated Determinism**: Built with isolated RNG instances to ensure reproducibility during massively parallel evaluation.
 - **Strict Compliance**: Fully adheres to the Meta OpenEnv Phase 2 validation (no boundary rewards, strict logging syntax).
 - **Procedural Generation**: Scenarios range from simple typos (Easy) to obfuscated malicious code (Hard).
